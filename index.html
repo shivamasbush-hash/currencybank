@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ExamTym - Advanced Test Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; background-color: #f0f0f0; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        /* Palette Status Colors */
+        .status-answered { background-color: #22c55e; color: white; border-color: #22c55e; } /* Green */
+        .status-not_answered { background-color: #ef4444; color: white; border-color: #ef4444; } /* Red */
+        .status-marked { background-color: #9333ea; color: white; border-color: #9333ea; border-radius: 50%; } /* Purple */
+        .status-marked_answered { background-color: #9333ea; color: white; border-color: #9333ea; position: relative; } /* Purple */
+        .status-marked_answered::after { content: '✔'; position: absolute; bottom: -4px; right: -2px; font-size: 8px; color: #22c55e; background: white; border-radius: 50%; padding: 0 2px; }
+        .status-not_visited { background-color: white; color: black; border-color: #d1d5db; } /* White/Gray */
+        .current-question { border: 2px solid #2563eb !important; transform: scale(1.1); box-shadow: 0 0 5px rgba(37, 99, 235, 0.5); }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+    <div id="root" class="h-full flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+// =================================================================
+        // 📚 TEST DATA (NTA CUET PG COMMERCE - CURRENCY AND BANKING)
+        // =================================================================
+        const TEST_DATA = {
+            title: "NTA CUET PG COMMERCE - CURRENCY AND BANKING",
+            organization: "EXAMTYM",
+            durationMinutes: 35,
+            totalMarks: 120,
+            marksForCorrect: 4,
+            marksForWrong: 1,
+            questions: [
+                {
+                    id: 1,
+                    question: "Which of the following is the apex banking institution in India responsible for regulating the monetary policy?",
+                    options: [
+                        { id: "1", text: "State Bank of India (SBI)" },
+                        { id: "2", text: "Ministry of Finance" },
+                        { id: "3", text: "Reserve Bank of India (RBI)" },
+                        { id: "4", text: "National Bank for Agriculture and Rural Development (NABARD)" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The Reserve Bank of India (RBI) is the central bank and the apex monetary authority of India. Established in 1935, its primary functions include regulating the issue of bank notes, keeping reserves to secure monetary stability, and operating the currency and credit system of the country to its advantage."
+                },
+                {
+                    id: 2,
+                    question: "What does 'CRR' stand for in the context of banking regulation?",
+                    options: [
+                        { id: "1", text: "Cash Reserve Ratio" },
+                        { id: "2", text: "Current Reserve Rate" },
+                        { id: "3", text: "Capital Return Ratio" },
+                        { id: "4", text: "Cumulative Return Rate" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "CRR stands for Cash Reserve Ratio. It is the mandatory percentage of total deposits (Net Demand and Time Liabilities) that commercial banks must keep with the Central Bank (RBI) in the form of liquid cash. It is a tool used to control liquidity in the economy."
+                },
+                {
+                    id: 3,
+                    question: "Which system is known as the \"minimum reserve system\" regarding note issue in India?",
+                    options: [
+                        { id: "1", text: "Proportional Reserve System" },
+                        { id: "2", text: "Minimum Reserve System" },
+                        { id: "3", text: "Fixed Fiduciary System" },
+                        { id: "4", text: "Maximum Fiduciary System" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Since 1957, India has followed the Minimum Reserve System for note issuance. Under this system, the RBI is required to maintain a minimum reserve of ₹200 Crores, out of which at least ₹115 Crores must be in gold and the rest in foreign securities, to issue currency."
+                },
+                {
+                    id: 4,
+                    question: "The primary relationship between a banker and a customer is that of:",
+                    options: [
+                        { id: "1", text: "Principal and Agent" },
+                        { id: "2", text: "Lessor and Lessee" },
+                        { id: "3", text: "Debtor and Creditor" },
+                        { id: "4", text: "Trustee and Beneficiary" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The primary relationship is that of a Debtor and Creditor. When a customer deposits money in the bank, the bank becomes the debtor (borrower) and the customer becomes the creditor (lender). Conversely, when the bank lends money to the customer, the roles are reversed."
+                },
+                {
+                    id: 5,
+                    question: "RTGS stands for:",
+                    options: [
+                        { id: "1", text: "Real Time Gross Settlement" },
+                        { id: "2", text: "Real Term Gross Settlement" },
+                        { id: "3", text: "Real Time General Settlement" },
+                        { id: "4", text: "Regular Time Gross Settlement" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "RTGS stands for Real Time Gross Settlement. It is a funds transfer system where the transfer of money or securities takes place from one bank to another on a \"real-time\" and on a \"gross\" basis. Settlement in \"real-time\" means payment transaction is not subjected to any waiting period."
+                },
+                {
+                    id: 6,
+                    question: "Which year were 14 major commercial banks nationalized in India for the first time?",
+                    options: [
+                        { id: "1", text: "1949" },
+                        { id: "2", text: "1955" },
+                        { id: "3", text: "1969" },
+                        { id: "4", text: "1980" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The Government of India nationalized 14 major commercial banks on July 19, 1969. This was a significant step to ensure that banking services reached the rural and unbanked sectors of the country and to align the banking sector with the socialist goals of the government."
+                },
+                {
+                    id: 7,
+                    question: "Fiat Money is defined as:",
+                    options: [
+                        { id: "1", text: "Money backed by gold reserves." },
+                        { id: "2", text: "Money that has intrinsic value equal to its face value." },
+                        { id: "3", text: "Money declared legal tender by government decree, not backed by a physical commodity." },
+                        { id: "4", text: "Cryptocurrency used for illegal trade." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Fiat money is a currency that acts as a medium of exchange but serves no intrinsic value (like gold or silver coins). It derives its value from government regulation or law (fiat). The Indian Rupee notes are fiat money because they are a promise by the Governor of RBI, backed by sovereign guarantee."
+                },
+                {
+                    id: 8,
+                    question: "The \"Lender of Last Resort\" function is performed by:",
+                    options: [
+                        { id: "1", text: "IDBI" },
+                        { id: "2", text: "SBI" },
+                        { id: "3", text: "RBI" },
+                        { id: "4", text: "World Bank" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The Central Bank (RBI) acts as the Lender of Last Resort. When commercial banks face a temporary liquidity crisis and fail to obtain funds from other sources, they can approach the RBI for loans against eligible securities. This prevents bank runs and financial instability."
+                },
+                {
+                    id: 9,
+                    question: "Which of the following is NOT a quantitative instrument of credit control?",
+                    options: [
+                        { id: "1", text: "Bank Rate" },
+                        { id: "2", text: "Open Market Operations" },
+                        { id: "3", text: "Moral Suasion" },
+                        { id: "4", text: "Statutory Liquidity Ratio" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Moral Suasion is a qualitative (selective) instrument of credit control. It involves the central bank persuading or advising commercial banks to follow its policy directives regarding the direction of credit. Bank Rate, OMO, and SLR are quantitative tools that affect the total volume of credit."
+                },
+                {
+                    id: 10,
+                    question: "Match the banking terms with their descriptions:\n\nList I (Term)\nA. Repo Rate\nB. Reverse Repo Rate\nC. Bank Rate\nD. MSF Rate\n\nList II (Description)\nI. Rate at which RBI borrows from banks\nII. Rate at which RBI lends short-term to banks\nIII. Rate for long-term lending by RBI\nIV. Penal rate for overnight borrowing",
+                    options: [
+                        { id: "1", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-IV, C-I, D-III" },
+                        { id: "4", text: "A-III, B-I, C-II, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Repo Rate is the rate at which RBI lends short-term funds to banks (II). Reverse Repo is the rate at which RBI absorbs liquidity/borrows from banks (I). Bank Rate is the standard rate for buying/rediscounting bills, often used for long-term lending (III). Marginal Standing Facility (MSF) is for overnight emergency borrowing, typically at a higher 'penal' rate (IV)."
+                },
+                {
+                    id: 11,
+                    question: "Arrange the following events in the history of Indian Banking in chronological order:\nA. Establishment of RBI\nB. Establishment of Imperial Bank of India\nC. Second Phase of Nationalization (6 Banks)\nD. Establishment of SBI",
+                    options: [
+                        { id: "1", text: "B, A, D, C" },
+                        { id: "2", text: "A, B, D, C" },
+                        { id: "3", text: "B, D, A, C" },
+                        { id: "4", text: "A, D, B, C" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Imperial Bank of India established: 1921 (Amalgamation of Presidency Banks). RBI established: 1935. SBI established (Imperial Bank nationalized): 1955. Second Phase of Nationalization: 1980. Correct Order: B, A, D, C."
+                },
+                {
+                    id: 12,
+                    question: "Statement I: Demand deposits are considered part of the narrow money supply (M1).\nStatement II: Time deposits (Fixed Deposits) are highly liquid and can be used directly for transactions.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Statement I is correct because M1 includes Currency with public + Demand Deposits with banks. Statement II is incorrect because Time Deposits (FDs) have a fixed tenure and cannot be withdrawn by cheque or used directly for payments without breaking the deposit; hence they are less liquid than demand deposits."
+                },
+                {
+                    id: 13,
+                    question: "Which of the following correctly describes 'High Powered Money' (H)?",
+                    options: [
+                        { id: "1", text: "Currency with Public + Demand Deposits" },
+                        { id: "2", text: "Currency with Public + Cash Reserves of Banks + Other Deposits with RBI" },
+                        { id: "3", text: "Total Money Supply in the economy" },
+                        { id: "4", text: "Total Gold Reserves of the country" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "High Powered Money (H), also known as Reserve Money or Monetary Base, consists of the total liability of the Monetary Authority. Ideally, H = C + R + OD, where C is Currency with the public, R is Cash Reserves of commercial banks (Vault cash + deposits with RBI), and OD is Other Deposits with RBI."
+                },
+                {
+                    id: 14,
+                    question: "Match the type of account with its characteristic:\n\nList I (Account)\nA. Current Account\nB. Savings Account\nC. Recurring Deposit\nD. Fixed Deposit\n\nList II (Characteristic)\nI. Encourages savings habit\nII. Used for business transactions, no interest\nIII. Lump sum deposit for fixed period\nIV. Monthly regular deposits",
+                    options: [
+                        { id: "1", text: "A-II, B-I, C-IV, D-III" },
+                        { id: "2", text: "A-II, B-III, C-IV, D-I" },
+                        { id: "3", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "4", text: "A-IV, B-I, C-II, D-III" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Current Accounts are for businesses and offer overdraft facilities but typically no interest (II). Savings Accounts encourage saving among households (I). Recurring Deposits (RD) involve depositing a fixed amount monthly (IV). Fixed Deposits (FD) involve a lump sum deposited for a fixed tenure (III)."
+                },
+                {
+                    id: 15,
+                    question: "Identify the correct combination of Qualitative Credit Control measures:\nA. Margin Requirements\nB. Open Market Operations\nC. Rationing of Credit\nD. Moral Suasion",
+                    options: [
+                        { id: "1", text: "A, B, and C only" },
+                        { id: "2", text: "B, C, and D only" },
+                        { id: "3", text: "A, C, and D only" },
+                        { id: "4", text: "All A, B, C, and D" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Qualitative (Selective) methods affect the composition/direction of credit. These include Margin Requirements, Rationing of Credit, and Moral Suasion. Open Market Operations (B) is a Quantitative method as it affects the overall volume of credit, not specific sectors."
+                },
+                {
+                    id: 16,
+                    question: "Statement I: Inflation benefits debtors (borrowers) and hurts creditors (lenders).\nStatement II: During inflation, the real value of money decreases.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Both statements are correct. Inflation erodes the purchasing power of money (real value decreases). Debtors benefit because they repay their loans with money that is worth less than when they borrowed it. Creditors lose because the real value of the amount they receive back is lower."
+                },
+                {
+                    id: 17,
+                    question: "Which of the following is NOT a function of Commercial Banks?",
+                    options: [
+                        { id: "1", text: "Acceptance of Deposits" },
+                        { id: "2", text: "Advancing Loans" },
+                        { id: "3", text: "Issue of Currency Notes" },
+                        { id: "4", text: "Credit Creation" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The monopoly of issuing currency notes lies with the Central Bank (RBI in India). Commercial banks deal in money (accept deposits and lend) and create credit (secondary deposits), but they cannot print or issue legal tender currency."
+                },
+                {
+                    id: 18,
+                    question: "Match the E-banking service with its feature:\n\nList I (Service)\nA. NEFT\nB. IMPS\nC. UPI\nD. ECS\n\nList II (Feature)\nI. Immediate transfer, 24x7, up to ₹1 Lakh usually\nII. Batch processing, settles in half-hourly batches\nIII. Virtual Payment Address (VPA), mobile based\nIV. Periodic repetitive payments (utility bills)",
+                    options: [
+                        { id: "1", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-III, C-I, D-IV" },
+                        { id: "4", text: "A-III, B-II, C-IV, D-I" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "NEFT operates on Deferred Net Settlement in batches (II). IMPS offers instant 24x7 interbank electronic fund transfer (I). UPI uses VPA for easy mobile transfers (III). ECS (Electronic Clearing Service) is used for bulk/repetitive transactions like salary or bill payments (IV)."
+                },
+                {
+                    id: 19,
+                    question: "The \"Money Multiplier\" is expressed as:",
+                    options: [
+                        { id: "1", text: "1 / CRR" },
+                        { id: "2", text: "1 / SLR" },
+                        { id: "3", text: "1 / LRR (Legal Reserve Ratio)" },
+                        { id: "4", text: "Currency / Deposits" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The simplified Money Multiplier (deposit multiplier) is the reciprocal of the Legal Reserve Ratio (LRR). Multiplier = 1 / LRR. LRR is the sum of CRR and SLR. It indicates the maximum amount of money commercial banks can create for a given amount of reserves."
+                },
+                {
+                    id: 20,
+                    question: "Arrange the structure of the Indian Financial System (Regulators) with their respective sectors:\nA. RBI -> 1. Insurance\nB. SEBI -> 2. Money Market & Banking\nC. IRDAI -> 3. Pension\nD. PFRDA -> 4. Capital Market",
+                    options: [
+                        { id: "1", text: "A-2, B-4, C-1, D-3" },
+                        { id: "2", text: "A-2, B-1, C-4, D-3" },
+                        { id: "3", text: "A-4, B-2, C-1, D-3" },
+                        { id: "4", text: "A-3, B-4, C-2, D-1" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "RBI regulates the Banking system and Money Market. SEBI regulates the Capital Market (Stock exchanges). IRDAI regulates the Insurance sector. PFRDA regulates the Pension sector."
+                },
+                {
+                    id: 21,
+                    question: "Statement I: Treasury Bills are short-term money market instruments issued by the Government of India.\nStatement II: They are issued at a discount and redeemed at par.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Both are correct. Treasury Bills (T-Bills) are instruments of short-term borrowing by the Government of India (typically 91, 182, 364 days). They are \"Zero Coupon Bonds,\" meaning they pay no interest; instead, they are issued at a price lower than face value (discount) and redeemed at full face value."
+                },
+                {
+                    id: 22,
+                    question: "In the context of \"Narrow Banking\", banks are expected to:",
+                    options: [
+                        { id: "1", text: "Lend only to the priority sector." },
+                        { id: "2", text: "Invest their funds mainly in risk-free government securities." },
+                        { id: "3", text: "Focus only on rural areas." },
+                        { id: "4", text: "Provide only narrow range of services like lockers." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Narrow Banking is a concept where weak banks are allowed to take deposits but are restricted from lending them out for risky ventures. Instead, they are required to invest these funds in safe, liquid assets like Government Securities (G-Secs) to ensure the safety of depositors' money."
+                },
+                {
+                    id: 23,
+                    question: "Which committee recommended the formation of \"Payment Banks\" and \"Small Finance Banks\" in India?",
+                    options: [
+                        { id: "1", text: "Narasimham Committee" },
+                        { id: "2", text: "Nachiket Mor Committee" },
+                        { id: "3", text: "Bimal Jalan Committee" },
+                        { id: "4", text: "Raghuram Rajan Committee" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Committee on Comprehensive Financial Services for Small Businesses and Low Income Households, headed by Nachiket Mor (2013), recommended the creation of differentiated banks like Payment Banks and Small Finance Banks to further financial inclusion."
+                },
+                {
+                    id: 24,
+                    question: "Assertion (A): The Central Bank is known as the \"Banker to the Government.\"\nReason (R): It maintains the accounts of Central and State governments and manages public debt.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The assertion is correct. The reason explains why it is called so: RBI accepts money, makes payments, carries out exchange remittances, and manages public debt (issuing bonds) on behalf of the government, functioning exactly as a banker does for a client."
+                },
+                {
+                    id: 25,
+                    question: "Assertion (A): An increase in the Repo Rate by the RBI usually leads to a decrease in the demand for loans in the economy.\nReason (R): An increase in Repo Rate increases the cost of borrowing for commercial banks, which they pass on to customers by raising lending rates.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "This is a classic transmission mechanism of Monetary Policy. When RBI raises Repo Rate (cost of funds for banks), banks raise their lending rates (MCLR/RLLR) to maintain margins. Higher interest rates make loans expensive for businesses and consumers, discouraging borrowing and thereby reducing aggregate demand (and inflation)."
+                },
+                {
+                    id: 26,
+                    question: "Case Study: Bank X receives a fresh deposit of ₹10,000. The Legal Reserve Ratio (LRR) required by the Central Bank is 20%. Assuming no currency leakage (people deposit all money back into banks), what is the total Credit Created by the banking system from this initial deposit?",
+                    options: [
+                        { id: "1", text: "₹10,000" },
+                        { id: "2", text: "₹40,000" },
+                        { id: "3", text: "₹50,000" },
+                        { id: "4", text: "₹2,000" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Initial Deposit = ₹10,000. LRR = 20% or 0.2. Total Deposit Multiplier = 1 / LRR = 1 / 0.2 = 5. Total Deposits generated = Initial Deposit × Multiplier = 10,000 × 5 = 50,000. Credit Created (Loans) = Total Deposits - Initial Deposit = 50,000 - 10,000 = 40,000. Alternatively, Credit Multiplier = (1-LRR)/LRR = 0.8/0.2 = 4. 10,000 × 4 = 40,000."
+                },
+                {
+                    id: 27,
+                    question: "If the RBI wants to arrest the depreciation of the Indian Rupee against the US Dollar, which action is it most likely to take?",
+                    options: [
+                        { id: "1", text: "Buy US Dollars from the market." },
+                        { id: "2", text: "Sell US Dollars in the forex market." },
+                        { id: "3", text: "Decrease the Repo Rate." },
+                        { id: "4", text: "Print more currency." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "To stop the Rupee from falling (depreciating), the RBI needs to increase the demand for Rupees or increase the supply of Dollars. By selling Dollars from its Forex Reserves and buying Rupees, it reduces the supply of Rupees in the market and increases the supply of Dollars, thus supporting the Rupee's value."
+                },
+                {
+                    id: 28,
+                    question: "Assertion (A): Non-Performing Assets (NPAs) erode the capital base of banks.\nReason (R): Banks are required to make 'provisions' (set aside profit) for NPAs, which reduces their net profit and distributable capital.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "NPAs are bad loans where repayment has stopped. Regulatory norms require banks to set aside a portion of their operating profit as \"provisioning coverage\" for these potential losses. This provisioning directly reduces Net Profit. Since profits are added to the Capital (Reserves & Surplus), lower profits mean erosion (or slower growth) of the capital base."
+                },
+                {
+                    id: 29,
+                    question: "Consider the \"Liquidity Trap\" situation in Keynesian economics. Which of the following is true?",
+                    options: [
+                        { id: "1", text: "Monetary policy becomes highly effective." },
+                        { id: "2", text: "Interest rates are very high." },
+                        { id: "3", text: "Speculative demand for money is perfectly elastic (horizontal)." },
+                        { id: "4", text: "People prefer to invest in bonds rather than hold cash." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "In a Liquidity Trap, interest rates are so low that people expect them to rise in the future (and bond prices to fall). Therefore, they prefer holding liquid cash rather than investing in bonds (capital loss fear). The demand for money becomes perfectly elastic (horizontal curve), rendering expansionary monetary policy ineffective as any new money injection is simply held as cash."
+                },
+                {
+                    id: 30,
+                    question: "Which of the following best explains \"Gresham's Law\"?",
+                    options: [
+                        { id: "1", text: "Good money drives bad money out of circulation." },
+                        { id: "2", text: "Bad money drives good money out of circulation." },
+                        { id: "3", text: "Money supply creates its own demand." },
+                        { id: "4", text: "Inflation is always a monetary phenomenon." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Gresham's Law states that \"Bad money drives good money out of circulation.\" If there are two forms of commodity money (e.g., gold and silver, or full-weight and debased coins) with the same face value, people will hoard or export the \"good\" (higher intrinsic value) money and use the \"bad\" (lower intrinsic value) money for transactions."
+                }
+            ]
+        };
+
+        // --- ICONS ---
+        const Icons = {
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            Info: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+        };
+
+        // --- MAIN COMPONENT ---
+        const App = () => {
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [answers, setAnswers] = useState({}); // { qId: optionId }
+            const [status, setStatus] = useState({});   // { qId: 'visited' | 'answered' | 'marked' | 'marked_answered' }
+            const [timeLeft, setTimeLeft] = useState(TEST_DATA.durationMinutes * 60);
+            const [isSubmitted, setIsSubmitted] = useState(false);
+            const [isPaletteOpen, setIsPaletteOpen] = useState(false); // Mobile drawer
+
+            // Initialize status
+            useEffect(() => {
+                const initStatus = {};
+                TEST_DATA.questions.forEach((q, i) => {
+                    initStatus[q.id] = i === 0 ? 'not_answered' : 'not_visited';
+                });
+                setStatus(initStatus);
+            }, []);
+
+            // Timer
+            useEffect(() => {
+                if (isSubmitted) return;
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => {
+                        if (prev <= 0) {
+                            handleSubmit();
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+                return () => clearInterval(timer);
+            }, [isSubmitted]);
+
+            const formatTime = (seconds) => {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return `${h > 0 ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            // Logic for Status Updates
+            const updateStatus = (qid, newStatus) => {
+                setStatus(prev => ({
+                    ...prev,
+                    [qid]: newStatus
+                }));
+            };
+
+            const handleOptionSelect = (optId) => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => ({ ...prev, [currentQ.id]: optId }));
+                // Immediate update to "Not Answered" -> "Answered" is handled on navigation or explicit save, 
+                // but usually clicking an option visually selects it.
+            };
+
+            const handleSaveAndNext = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'answered');
+                } else {
+                    updateStatus(currentQ.id, 'not_answered');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleMarkForReview = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'marked_answered');
+                } else {
+                    updateStatus(currentQ.id, 'marked');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleClearResponse = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => {
+                    const newAns = { ...prev };
+                    delete newAns[currentQ.id];
+                    return newAns;
+                });
+                updateStatus(currentQ.id, 'not_answered');
+            };
+
+            const handlePaletteClick = (index) => {
+                // Update current question status before leaving if it was visited
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                // If we are leaving a question we simply visited but didn't answer/mark, it becomes "Not Answered" (Red)
+                if (status[currentQ.id] === 'not_visited' || (status[currentQ.id] === 'not_answered' && !answers[currentQ.id])) {
+                     updateStatus(currentQ.id, 'not_answered');
+                }
+
+                // Update target question to visited/not answered if it was white
+                const targetQ = TEST_DATA.questions[index];
+                if (status[targetQ.id] === 'not_visited') {
+                    updateStatus(targetQ.id, 'not_answered');
+                }
+                
+                setCurrentQIndex(index);
+                setIsPaletteOpen(false); // Close drawer on mobile
+            };
+
+            const handleSubmit = () => {
+                if (confirm("Are you sure you want to submit the test?")) {
+                    setIsSubmitted(true);
+                }
+            };
+
+            // Stats for Palette Header
+            const counts = useMemo(() => {
+                const c = { answered: 0, not_answered: 0, marked: 0, marked_answered: 0, not_visited: 0 };
+                Object.values(status).forEach(s => {
+                    if (c[s] !== undefined) c[s]++;
+                });
+                return c;
+            }, [status]);
+
+            // --- RENDER ---
+            
+            // 1. RESULT SCREEN
+            if (isSubmitted) {
+                let score = 0, correct = 0, wrong = 0;
+                TEST_DATA.questions.forEach(q => {
+                    if (answers[q.id] === q.correctAnswer) {
+                        score += TEST_DATA.marksForCorrect;
+                        correct++;
+                    } else if (answers[q.id]) {
+                        score -= TEST_DATA.marksForWrong;
+                        wrong++;
+                    }
+                });
+
+                return (
+                    <div className="h-full overflow-y-auto bg-gray-50 p-4 md:p-8">
+                        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+                            <div className="bg-blue-600 text-white p-8 text-center">
+                                <h1 className="text-3xl font-bold mb-2">Test Result</h1>
+                                <p className="opacity-90 font-medium">{TEST_DATA.title}</p>
+                            </div>
+                            <div className="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 border-b border-gray-100">
+                                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                                    <div className="text-xs text-gray-500 uppercase font-bold">Total Score</div>
+                                    <div className="text-2xl font-bold text-blue-600">{score} <span className="text-sm text-gray-400">/ {TEST_DATA.totalMarks}</span></div>
+                                </div>
+                                <div className="text-center p-4 bg-green-50 rounded-lg">
+                                    <div className="text-xs text-green-700 uppercase font-bold">Correct</div>
+                                    <div className="text-2xl font-bold text-green-600">{correct}</div>
+                                </div>
+                                <div className="text-center p-4 bg-red-50 rounded-lg">
+                                    <div className="text-xs text-red-700 uppercase font-bold">Wrong</div>
+                                    <div className="text-2xl font-bold text-red-600">{wrong}</div>
+                                </div>
+                                <div className="text-center p-4 bg-gray-100 rounded-lg">
+                                    <div className="text-xs text-gray-600 uppercase font-bold">Attempted</div>
+                                    <div className="text-2xl font-bold text-gray-700">{correct + wrong}</div>
+                                </div>
+                            </div>
+                            <div className="p-6 bg-gray-50">
+                                <h2 className="text-xl font-bold text-gray-800 mb-4">Detailed Solutions</h2>
+                                <div className="space-y-4">
+                                    {TEST_DATA.questions.map((q, i) => {
+                                        const userAns = answers[q.id];
+                                        const isCorrect = userAns === q.correctAnswer;
+                                        const isSkipped = !userAns;
+                                        let borderColor = isCorrect ? 'border-green-500' : (isSkipped ? 'border-gray-300' : 'border-red-500');
+                                        let bgClass = isCorrect ? 'bg-green-50' : (isSkipped ? 'bg-white' : 'bg-red-50');
+
+                                        return (
+                                            <div key={q.id} className={`border-l-4 ${borderColor} ${bgClass} p-4 rounded shadow-sm bg-white`}>
+                                                <div className="flex gap-2 mb-2">
+                                                    <span className="font-bold text-gray-500">Q{i+1}.</span>
+                                                    <div className="flex-1 font-medium text-gray-800 whitespace-pre-line">{q.question}</div>
+                                                </div>
+                                                <div className="ml-6 space-y-1 text-sm mb-3">
+                                                    {q.options.map(opt => (
+                                                        <div key={opt.id} className={`flex items-center gap-2 ${opt.id === q.correctAnswer ? 'text-green-700 font-bold' : (opt.id === userAns ? 'text-red-600 line-through' : 'text-gray-500')}`}>
+                                                            {opt.id === q.correctAnswer ? "✓" : (opt.id === userAns ? "✗" : "○")} {opt.text}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="ml-6 p-3 bg-blue-50 text-blue-900 text-sm rounded border border-blue-100">
+                                                    <strong className="block mb-1 flex items-center gap-2"><Icons.Info/> Explanation:</strong>
+                                                    {q.explanation}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const currentQuestion = TEST_DATA.questions[currentQIndex];
+
+            // 2. TEST INTERFACE
+            return (
+                <div className="flex flex-col h-full">
+                    {/* Header */}
+                    <header className="bg-blue-600 text-white h-14 flex items-center justify-between px-4 shadow z-20">
+                        <div className="font-bold text-lg tracking-wide">{TEST_DATA.organization}</div>
+                        <div className="font-medium text-sm hidden md:block">{TEST_DATA.title}</div>
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded">
+                                <span className="text-xs uppercase opacity-80">Time Left:</span>
+                                <span className="font-mono font-bold text-lg">{formatTime(timeLeft)}</span>
+                            </div>
+                            <button className="md:hidden" onClick={() => setIsPaletteOpen(!isPaletteOpen)}><Icons.Menu /></button>
+                        </div>
+                    </header>
+
+                    {/* Main Body */}
+                    <div className="flex-1 flex overflow-hidden relative">
+                        
+                        {/* Question Area (Left) */}
+                        <div className="flex-1 flex flex-col bg-white w-full">
+                            {/* Question Content */}
+                            <div className="flex-1 overflow-y-auto p-4 md:p-8">
+                                <div className="max-w-4xl mx-auto">
+                                    <div className="flex gap-4 mb-6">
+                                        <span className="font-bold text-lg text-gray-500 pt-1">Q{currentQIndex + 1}.</span>
+                                        <div className="text-lg font-medium text-gray-800 leading-relaxed whitespace-pre-line">
+                                            {currentQuestion.question}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-3 ml-0 md:ml-10">
+                                        {currentQuestion.options.map(opt => (
+                                            <div 
+                                                key={opt.id}
+                                                onClick={() => handleOptionSelect(opt.id)}
+                                                className={`p-3 md:p-4 border-2 rounded-lg cursor-pointer flex items-start gap-3 transition-all hover:bg-gray-50 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}
+                                            >
+                                                <div className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600' : 'border-gray-400'}`}>
+                                                    {answers[currentQuestion.id] === opt.id && <div className="w-2.5 h-2.5 bg-blue-600 rounded-full"></div>}
+                                                </div>
+                                                <span className="text-gray-700">{opt.text}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer Buttons */}
+                            <div className="h-16 bg-white border-t flex items-center justify-between px-4 md:px-8 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10">
+                                <div className="flex gap-2">
+                                    <button onClick={handleMarkForReview} className="px-3 py-2 md:px-4 md:py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Mark for Review & Next</span>
+                                        <span className="md:hidden">Review</span>
+                                    </button>
+                                    <button onClick={handleClearResponse} className="px-3 py-2 md:px-4 md:py-2 border border-gray-300 text-gray-600 rounded hover:bg-gray-100 font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Clear Response</span>
+                                        <span className="md:hidden">Clear</span>
+                                    </button>
+                                </div>
+                                <button onClick={handleSaveAndNext} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-sm md:text-base shadow-md transition transform active:scale-95">
+                                    Save & Next
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Palette Sidebar (Right) */}
+                        <div className={`absolute inset-y-0 right-0 w-80 bg-white shadow-2xl transform transition-transform duration-300 z-30 flex flex-col border-l ${isPaletteOpen ? 'translate-x-0' : 'translate-x-full'} md:translate-x-0 md:relative`}>
+                            
+                            {/* User Info */}
+                            <div className="bg-blue-50 p-4 border-b flex items-center gap-3">
+                                <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600"><Icons.User /></div>
+                                <div>
+                                    <div className="font-bold text-sm text-gray-800">Candidate Name</div>
+                                    <div className="text-xs text-gray-500">ExamTym Student</div>
+                                </div>
+                                <button className="ml-auto md:hidden" onClick={() => setIsPaletteOpen(false)}>✕</button>
+                            </div>
+
+                            {/* Legend */}
+                            <div className="p-3 grid grid-cols-2 gap-2 text-xs bg-white border-b">
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-answered flex items-center justify-center"></div> Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_answered flex items-center justify-center"></div> Not Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_visited border flex items-center justify-center"></div> Not Visited</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-marked flex items-center justify-center"></div> Marked for Review</div>
+                                <div className="flex items-center gap-2 col-span-2"><div className="w-4 h-4 rounded status-marked_answered flex items-center justify-center"></div> Ans & Marked for Review (Evaluated)</div>
+                            </div>
+
+                            {/* Counts */}
+                            <div className="bg-gray-100 p-2 grid grid-cols-4 gap-1 text-center text-xs border-b">
+                                <div className="bg-green-100 text-green-800 rounded p-1"><strong>{counts.answered}</strong><br/>Ans</div>
+                                <div className="bg-red-100 text-red-800 rounded p-1"><strong>{counts.not_answered}</strong><br/>Not Ans</div>
+                                <div className="bg-purple-100 text-purple-800 rounded p-1"><strong>{counts.marked + counts.marked_answered}</strong><br/>Marked</div>
+                                <div className="bg-white text-gray-600 border rounded p-1"><strong>{counts.not_visited}</strong><br/>Visit</div>
+                            </div>
+
+                            {/* Grid */}
+                            <div className="flex-1 overflow-y-auto p-4 content-start">
+                                <div className="font-bold text-gray-700 mb-2 text-sm">Choose a Question:</div>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {TEST_DATA.questions.map((q, idx) => (
+                                        <button 
+                                            key={q.id}
+                                            onClick={() => handlePaletteClick(idx)}
+                                            className={`h-9 w-full flex items-center justify-center font-semibold text-sm border rounded hover:opacity-80 transition ${currentQIndex === idx ? 'current-question' : ''} status-${status[q.id]}`}
+                                        >
+                                            {idx + 1}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="p-4 border-t bg-gray-50">
+                                <button onClick={handleSubmit} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded shadow transition transform active:scale-95">
+                                    Submit Test
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                    
+                    {/* Mobile Overlay */}
+                    {isPaletteOpen && <div className="fixed inset-0 bg-black/50 z-20 md:hidden" onClick={() => setIsPaletteOpen(false)}></div>}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
